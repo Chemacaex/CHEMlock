@@ -169,7 +169,7 @@ button.row:active,.row[data-open]:active{background:var(--sunk)}
 
 /* Barra de pestañas y botón añadir */
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px);border-top:1px solid var(--line);padding:0 max(6px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(6px,env(safe-area-inset-left,0px))}
-.nav .in{display:grid;grid-template-columns:repeat(6,1fr);max-width:640px;margin:0 auto}
+.nav .in{display:grid;grid-template-columns:repeat(5,1fr);max-width:640px;margin:0 auto}
 .nav button{font-size:10.5px}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--yellow:#F5C228}}
 :root[data-theme="dark"]{--yellow:#F5C228}
@@ -244,7 +244,6 @@ button.lg:active{background:var(--sunk)}
   <button role="tab" data-tab="inicio" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>Inicio</button>
   <button role="tab" data-tab="juegos" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 7h11a4.5 4.5 0 0 1 4.4 5.4l-.9 4.4a2.5 2.5 0 0 1-4.3 1.2L15 16H9l-1.7 2a2.5 2.5 0 0 1-4.3-1.2l-.9-4.4A4.5 4.5 0 0 1 6.5 7z"/><path d="M7.5 10.5v3M6 12h3"/><circle cx="15.5" cy="11" r=".9" fill="currentColor"/><circle cx="17.5" cy="13" r=".9" fill="currentColor"/></svg>Juegos</button>
   <button role="tab" data-tab="deseos" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>Deseos</button>
-  <button role="tab" data-tab="ventas" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.5 1.5 0 0 1 0 2.1l-6.2 6.2a1.5 1.5 0 0 1-2.1 0z"/><circle cx="8.5" cy="8.5" r="1.6"/></svg>Ventas</button>
   <button role="tab" data-tab="economia" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 8.5a4 4 0 1 0 0 7M7.5 11h6M7.5 13.5h6"/></svg>Economía</button>
   <button role="tab" data-tab="informes" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M5 20V12M10 20V6M15 20v-9M20 20V9"/></svg>Informes</button>
 </div></nav>
@@ -398,7 +397,7 @@ const ui = {
   rank: "peor", rankAll: false,
   sheet: null
 };
-if (!["inicio","juegos","deseos","ventas","economia","informes"].includes(ui.tab)) ui.tab = "inicio";
+if (!["inicio","juegos","deseos","economia","informes"].includes(ui.tab)) ui.tab = "inicio";
 if (!["porjugar","pasados","todos"].includes(ui.view)) ui.view = "porjugar";
 const juegos = () => games.filter(g => g.kind === "juego");
 const hardware = () => games.filter(g => g.kind === "hardware");
@@ -425,7 +424,6 @@ function render(){
   else if (ui.tab === "juegos") renderJuegos(v);
   else if (ui.tab === "deseos") renderDeseos(v);
   else if (ui.tab === "economia") renderEconomia(v);
-  else if (ui.tab === "ventas") renderVentas(v);
   else renderInformes(v);
   const tt = v.querySelector(".title"); if (tt) tt.insertAdjacentHTML("beforeend", themeBtn());
   if (ui.sheet?.type === "ficha") renderFicha();
@@ -464,7 +462,7 @@ function row(g){
   else if (g.status === "jugando") rr = `<button class="playb" data-timer="${esc(g.id)}" aria-label="Empezar sesión de ${esc(g.title)}">${I.play}</button>`;
   else rr = ring(est ? hrs/est : 0);
   const hoursTxt = `<span><span data-live="${esc(g.id)}">${h(hrs)}</span>${est?` / ${nf0.format(est)} h`:""}</span>`;
-  const extra = (g.sold ? `<span class="tag">Vendido</span>` : g.forSale ? `<span class="tag sale">En venta</span>` : "") + (g.status === "pasado" && g.yearDone ? `<span>· ${g.yearDone}</span>` : g.coop ? `<span>· Coop</span>` : "");
+  const extra = (g.status === "pasado" && g.yearDone ? `<span>· ${g.yearDone}</span>` : g.coop ? `<span>· Coop</span>` : "");
   return `<div class="row ${g.status==="pasado"||g.status==="abandonado"?"done":""}" data-open="${esc(g.id)}" role="button" tabindex="0">
     <div class="rt"><div class="t">${esc(g.title)}</div><div class="s">${platDots(g.platform)}${hoursTxt}${extra}</div></div>
     <div class="rr">${rr}</div></div>`;
@@ -578,7 +576,6 @@ function renderEconomia(v){
       <div class="tile"><div class="k">Horas − €</div><div class="v ${balance>=0?"pos":"neg"}">${balance>=0?"+":""}${nf0.format(balance)}</div></div>
     </div>
     ${sleeping ? `<div class="banner">Tienes <b>${eur0(sleeping)}</b> en ${sleepingG.length} juegos que aún no has estrenado.</div>` : ""}
-    ${recovered ? `<div class="banner" style="background:var(--good-soft)">Has recuperado <b>${eur0(recovered)}</b> vendiendo juegos: tu gasto neto es <b>${eur0(spent-recovered)}</b>.</div>` : ""}
     ${sec("Rentabilidad")}
     <div class="seg" style="margin-bottom:8px">${[["peor","Peores compras"],["mejor","Mejores compras"]].map(([k,l])=>`<button data-rank="${k}" aria-pressed="${ui.rank===k}">${l}</button>`).join("")}</div>
     <div class="group">${rankRows}</div>
@@ -796,7 +793,6 @@ function renderFicha(){
       <button class="btn block ${running?"live":"primary"}" data-timer="${esc(g.id)}">${running?`■ Parar sesión · <span data-clock="${esc(g.id)}">${clock(Date.now()-g.sessionStart)}</span>`:`${I.play.replace('aria-hidden','width="16" height="16" aria-hidden')} Empezar sesión`}</button>
     </div>
     <div class="group">${kv.map(([k,v])=>`<div class="kv"><span>${k}</span><span>${v}</span></div>`).join("")}</div>
-    ${saleBlock(g)}
     <button class="btn block" data-edit="${esc(g.id)}">Editar datos</button>`, g.title);
 }
 function saleBlock(g){
@@ -926,7 +922,7 @@ async function exportXlsx(){
   try {
     const X = await loadXLSX();
     const wb = X.utils.book_new();
-    const rows = juegos().sort((a,b)=>(a.n||0)-(b.n||0)).map(g => { const c = cph(g); return { "Nº": g.n, "Videojuego": g.title, "Plataforma": g.platform, "Estado": STATUS_LABEL[g.status]||g.status, "Coop": g.coop?"Sí":"", "Saga": g.saga, "Año compra": g.yearBought, "Año jugado": g.yearDone, "Horas de juego": g.hours, "Estimación horas": g.estimate, "Precio (€)": g.price, "€/h": c==null||c===Infinity?null:Math.round(c*100)/100, "Horas − €": g.price!=null?Math.round(((g.hours||0)-g.price)*100)/100:null, "En venta": g.forSale?"Sí":"", "Vendido por (€)": g.sold?g.soldPrice:null, "Prestado a": g.lentTo, "Notas": g.notes }; });
+    const rows = juegos().sort((a,b)=>(a.n||0)-(b.n||0)).map(g => { const c = cph(g); return { "Nº": g.n, "Videojuego": g.title, "Plataforma": g.platform, "Estado": STATUS_LABEL[g.status]||g.status, "Coop": g.coop?"Sí":"", "Saga": g.saga, "Año compra": g.yearBought, "Año jugado": g.yearDone, "Horas de juego": g.hours, "Estimación horas": g.estimate, "Precio (€)": g.price, "€/h": c==null||c===Infinity?null:Math.round(c*100)/100, "Horas − €": g.price!=null?Math.round(((g.hours||0)-g.price)*100)/100:null, "Prestado a": g.lentTo, "Notas": g.notes }; });
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet(rows), "Juegos");
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet(hardware().map(x => ({ "Equipo": x.title, "Consola": x.platform, "Año": x.yearBought, "Precio (€)": x.price }))), "Hardware");
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet(deseos().map(d => ({ "Año": d.yearTarget, "Juego": d.title, "Precio (€)": d.price, "Recompra": d.rebuy?"Sí":"", "GB": d.sizeGB, "Notas": d.notes }))), "Deseos");
