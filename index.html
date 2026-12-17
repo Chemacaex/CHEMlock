@@ -753,6 +753,7 @@ function renderInformes(v){
     <div class="card">
       <div class="s" style="font-size:14px;display:block">Sesión iniciada como <b style="color:var(--ink)">${esc(window.chemlock.email())}</b></div>
       <label class="btn block" style="cursor:pointer">Importar datos (.json)<input type="file" id="importFile" hidden></label>
+      <button class="btn block" id="resetPass">Cambiar contraseña</button>
       <button class="btn block" id="logout">Cerrar sesión</button>
     </div>` : ""}`;
 }
@@ -965,6 +966,7 @@ document.addEventListener("click", e => {
     case "btnExport": exportXlsx(); break;
     case "themeBtn": { const next = isDark() ? "light" : "dark"; lsSet(THEME_KEY, next); applyTheme(next); render(); break; }
     case "logout": if (window.chemlock) window.chemlock.logout(); break;
+    case "resetPass": if (window.chemlock) window.chemlock.resetPassword().then(() => toast(`Te hemos enviado un correo a ${window.chemlock.email()} para cambiar la contraseña`)).catch(err => { console.error(err); toast("No se pudo enviar el correo. Inténtalo en un rato."); }); break;
   }
 });
 document.addEventListener("keydown", e => {

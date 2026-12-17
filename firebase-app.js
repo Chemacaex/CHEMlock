@@ -84,6 +84,7 @@ function start() {
     window.chemlock = {
       email: () => user.email,
       logout: () => signOut(auth).then(() => location.reload()),
+      resetPassword: () => sendPasswordResetEmail(auth, user.email),
       importFile: async file => {
         const data = JSON.parse((await file.text()).replace(/^\uFEFF/, ""));
         const writes = [];
