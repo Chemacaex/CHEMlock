@@ -404,7 +404,9 @@ const juegos = () => games.filter(g => g.kind === "juego");
 const hardware = () => games.filter(g => g.kind === "hardware");
 const deseos = () => games.filter(g => g.kind === "deseo");
 // Los juegos "Jugando" son juegos como servicio (sin final): no suman horas pendientes al backlog
-const left = g => g.status === "jugando" ? 0 : Math.max((g.estimate||0) - (g.hours||0), 0);
+// Objetivo de horas de un juego: 1 hora por cada euro que costó. Los regalos y los juegos sin precio usan tus horas estimadas.
+const target = g => g.price > 0 ? g.price : (g.estimate || 0);
+const left = g => g.status === "jugando" ? 0 : Math.max(target(g) - (g.hours||0), 0);
 const open = g => g.status === "pendiente" || g.status === "jugando";
 const liveHours = g => (g.hours||0) + (g.sessionStart ? (Date.now()-g.sessionStart)/3600000 : 0);
 function clock(ms){ const s=Math.max(0,Math.floor(ms/1000)); return `${Math.floor(s/3600)}:${String(Math.floor(s%3600/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`; }
@@ -453,7 +455,7 @@ function sortList(list){
 }
 
 function row(g){
-  const hrs = liveHours(g), est = g.estimate || 0;
+  const hrs = liveHours(g), est = target(g);
   const running = !!g.sessionStart;
   let rr;
   if (running) rr = `<button class="live" data-timer="${esc(g.id)}" aria-label="Parar sesión"><span aria-hidden="true">■</span><span data-clock="${esc(g.id)}">${clock(Date.now()-g.sessionStart)}</span></button>`;
@@ -678,8 +680,7 @@ function vsTxt(x, y, lowerBetter, money){
 function renderInformes(v){
   const js = juegos(), pend = js.filter(open), today = new Date();
   const leftH = pend.reduce((s,g)=>s+left(g),0);
-  const ratio = median(js.filter(g => g.status==="pasado" && g.estimate>0 && g.hours>0).map(g => g.hours/g.estimate));
-  const leftAdj = ratio ? pend.reduce((s,g)=>s+Math.max((g.estimate||0)*ratio-(g.hours||0),0),0) : leftH;
+  const leftAdj = leftH;
   const wk = Math.max(settings.weeklyHours||1, 0.5);
   const wks = leftAdj / wk;
   const finishTxt = wks > 52*40 ? "dentro de más de 40 años" : new Date(today.getTime() + wks*7*86400000).toLocaleDateString("es-ES",{month:"long",year:"numeric"});
@@ -719,7 +720,7 @@ function renderInformes(v){
     <div class="card">
       <div class="big">${finishTxt.charAt(0).toUpperCase()+finishTxt.slice(1)}</div>
       <div class="s" style="font-size:14px">jugando <input id="wk" class="inline-in" inputmode="decimal" value="${nf1.format(wk)}" aria-label="Horas de juego por semana"> h a la semana${realPace?` · tu media real: ${nf1.format(realPace)} h`:""}</div>
-      <div class="s" style="font-size:14px;display:block">Te quedan <b style="color:var(--ink)">${nf0.format(leftH)} h</b> según tus estimaciones${ratio && Math.abs(ratio-1) > 0.05 ? `, unas ${nf0.format(leftAdj)} h ajustando a lo que sueles tardar (${nf0.format(ratio*100)} % de lo estimado)` : ""}.</div>
+      <div class="s" style="font-size:14px;display:block">Te quedan <b style="color:var(--ink)">${nf0.format(leftH)} h</b> para amortizar lo que te costaron tus juegos pendientes (1 hora por cada euro; los regalos cuentan con sus horas estimadas).</div>
       <div class="s" style="font-size:14px;display:block">${net > 0.5 ? `Compras unos <b style="color:var(--ink)">${nf0.format(boughtPY)}</b> juegos al año y terminas unos <b style="color:var(--ink)">${nf0.format(donePY)}</b>: el backlog crece unos ${nf0.format(net)} juegos al año.` : `Terminas al menos tantos juegos como compras: el backlog no crece.`}</div>
     </div>
 
@@ -769,10 +770,11 @@ const closeBtn = `<button class="closeb" data-close aria-label="Cerrar">${I.x}</
 function renderFicha(){
   const g = games.find(x => x.id === ui.sheet.id);
   if (!g) { closeSheet(); return; }
-  const hrs = liveHours(g), est = g.estimate || 0;
+  const hrs = liveHours(g), est = target(g);
   const pct = est ? Math.min(100, 100*hrs/est) : (hrs?100:0);
   const running = !!g.sessionStart;
-  const diffTxt = !est ? "sin estimación" : hrs >= est ? `${h(hrs-est)} más de lo estimado` : `faltan ${h(est-hrs)}`;
+  const goalTxt = g.price > 0 ? `objetivo: 1 h por cada euro (${eur(g.price)})` : g.price === 0 ? "regalo: objetivo según tus horas estimadas" : "sin precio: objetivo según tus horas estimadas";
+  const diffTxt = !est ? "sin objetivo de horas" : hrs >= est ? `amortizado · ${h(hrs-est)} de más` : `faltan ${h(est-hrs)} · ${goalTxt}`;
   const kv = [
     ["Precio", g.price===0?"Regalo":eur(g.price)],
     ["Rentabilidad", `<span class="eur ${cphClass(cph(g))}">${cphText(g)}</span>`],
@@ -847,7 +849,7 @@ function openForm(id, kind){
     [notes]];
   else groups = [
     [txt("title","Título"), platIn("Consola"), F("status","Estado",`<select id="f_status">${STATUS.map(([k,l])=>`<option value="${k}" ${g.status===k?"selected":""}>${l}</option>`).join("")}</select>`)],
-    [`<div class="two">${num("hours","Horas jugadas")}${num("estimate","Horas estimadas")}</div>`, `<div class="two">${num("price","Precio (€, 0 si regalo)")}${sagaSel}</div>`, `<div class="two">${yr("yearBought","Año de compra")}${yr("yearDone","Año en que lo pasaste")}</div>`],
+    [`<div class="two">${num("hours","Horas jugadas")}${num("estimate","Horas estimadas (regalos)")}</div>`, `<div class="two">${num("price","Precio (€, 0 si regalo)")}${sagaSel}</div>`, `<div class="two">${yr("yearBought","Año de compra")}${yr("yearDone","Año en que lo pasaste")}</div>`],
     [txt("lentTo","Prestado a"), chk("coop","Para jugar en cooperativo"), notes]];
   const head = id ? "Editar" : g.kind==="deseo" ? "Nuevo deseo" : g.kind==="hardware" ? "Nuevo equipo" : "Nuevo juego";
   showSheet(`
