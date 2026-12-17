@@ -56,7 +56,7 @@ function start() {
   });
   document.getElementById("lreset").addEventListener("click", () => {
     if (!email()) { showErr("Escribe tu correo arriba y vuelve a pulsar."); return; }
-    sendPasswordResetEmail(auth, email()).then(() => showErr("Te hemos enviado un correo para cambiar la contraseña.")).catch(say);
+    sendPasswordResetEmail(auth, email()).then(() => showErr("Si existe una cuenta con ese correo, te hemos enviado un enlace para cambiar la contraseña. Mira también en spam.")).catch(say);
   });
 
   let resolved = false;
