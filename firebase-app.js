@@ -89,10 +89,14 @@ function start() {
         const data = JSON.parse((await file.text()).replace(/^\uFEFF/, ""));
         const writes = [];
         for (const col of ["games", "config", "log"]) for (const [id, d] of Object.entries(data[col] || {})) writes.push([col, id, d]);
-        if (!writes.length) throw new Error("Archivo vacío");
-        for (let i = 0; i < writes.length; i += 400) {
+        // Un archivo de cambios puede incluir también documentos a borrar: { "delete": { "games": ["id", ...] } }
+        const deletes = [];
+        for (const [col, ids] of Object.entries(data.delete || {})) for (const id of ids || []) deletes.push([col, id]);
+        if (!writes.length && !deletes.length) throw new Error("Archivo vacío");
+        const ops = [...writes.map(w => ["set", ...w]), ...deletes.map(d => ["del", ...d])];
+        for (let i = 0; i < ops.length; i += 400) {
           const b = writeBatch(fs);
-          writes.slice(i, i + 400).forEach(([c, id, d]) => b.set(doc(fs, ...base, c, id), d));
+          ops.slice(i, i + 400).forEach(([op, c, id, d]) => op === "set" ? b.set(doc(fs, ...base, c, id), d) : b.delete(doc(fs, ...base, c, id)));
           await b.commit();
         }
         return writes.filter(w => w[0] === "games").length;
